@@ -1,7 +1,10 @@
 use data_encoding::BASE32;
 use hmac::{Hmac, KeyInit, Mac};
 use sha1::Sha1;
-use std::{io, time::{SystemTime, UNIX_EPOCH}};
+use std::{
+    io,
+    time::{SystemTime, UNIX_EPOCH},
+};
 
 type HmacSha1 = Hmac<Sha1>;
 
@@ -12,9 +15,7 @@ fn hmac_sha1(key: &[u8], message: &[u8]) -> Vec<u8> {
 }
 
 fn base32_decode(base32: &str) -> Vec<u8> {
-    BASE32
-        .decode(base32.as_bytes())
-        .expect("invalid base32")
+    BASE32.decode(base32.as_bytes()).expect("invalid base32")
 }
 
 fn unix_secs(time: SystemTime) -> u64 {
@@ -48,8 +49,13 @@ fn totp(secret: &str, unix_secs: u64, digits: u32, timer: u64) -> u32 {
     value % 10u32.pow(digits)
 }
 
+fn normalize_base32_secret(input: &str) -> String {
+    let mut sanitized = input.to_ascii_uppercase();
+    sanitized.retain(|c| !c.is_ascii_whitespace() && c != '-');
+    sanitized.trim_end_matches("=").to_owned()
+}
+
 fn main() {
-    
     let secret = {
         println!("Please enter your secret:");
         let mut input = String::new();
@@ -58,6 +64,8 @@ fn main() {
             .expect("failed to read secret");
         input.trim().to_owned()
     }; // GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ
+
+    let secret = normalize_base32_secret(&secret);
 
     let digits = totp(&secret, current_unix_secs(), 6, 30);
 
